@@ -6,30 +6,36 @@
 <title>Joe Tec Farms Breeding Records</title>
 <meta name="claude:search" content="A pig breeding and genetic record system with registers for pigs, parentage, matings, litters and health, plus a relatedness check before mating. Farm management, herd book, pedigree tracker.">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f4ee;--card:#fff;--ink:#1d2a22;--mute:#5a6a5f;--line:#cfd9cc;--brand:#23573b;--on:#fff;--tag:#f2c230;--bad:#b3261e;--warn:#8a5a00;--ok:#1f7a45}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121914;--card:#1b241e;--ink:#e7eee8;--mute:#9db0a2;--line:#33423a;--brand:#8fd0a8;--on:#10180f;--bad:#ff8a80;--warn:#f2c230;--ok:#8fd0a8}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121914;--card:#1b241e;--ink:#e7eee8;--mute:#9db0a2;--line:#33423a;--brand:#8fd0a8;--on:#10180f;--bad:#ff8a80;--warn:#f2c230;--ok:#8fd0a8}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef3ea;--card:#fff;--ink:#1d2a22;--mute:#5a6a5f;--line:#d3ddd0;--brand:#23573b;--on:#fff;--tag:#f2c230;--bad:#b3261e;--warn:#8a5a00;--ok:#1f7a45}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111813;--card:#1a231d;--ink:#e7eee8;--mute:#9db0a2;--line:#32423a;--brand:#8fd0a8;--on:#10180f;--bad:#ff8a80;--warn:#f2c230;--ok:#8fd0a8}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111813;--card:#1a231d;--ink:#e7eee8;--mute:#9db0a2;--line:#32423a;--brand:#8fd0a8;--on:#10180f;--bad:#ff8a80;--warn:#f2c230;--ok:#8fd0a8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
 .wrap{max-width:900px;margin:auto;padding:16px}
-h1{font-size:1.6rem;margin:4px 0 12px;font-weight:800}
-h2{font-size:1.2rem;margin:20px 0 8px}
-.tag{display:inline-block;background:var(--tag);color:#1d2a22;font-weight:800;padding:2px 12px 2px 20px;border-radius:4px 14px 14px 4px;position:relative;white-space:nowrap}
-.tag:before{content:"";position:absolute;left:7px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--bg)}
-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;border-bottom:2px solid var(--brand)}
-button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:6px;white-space:nowrap}
+h1{font-size:1.5rem;font-weight:800;margin:4px 0 14px}
+h2{font-size:1.15rem;margin:22px 0 8px;border-left:5px solid var(--tag);padding-left:9px}
+.tag{display:inline-block;background:var(--tag);color:#1d2a22;padding:2px 12px;border-radius:4px 14px 14px 4px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:.75rem}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;white-space:nowrap}
 button.on,button.main{background:var(--brand);color:var(--on);border-color:var(--brand)}
-.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--tag);outline-offset:1px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-label{font-size:.85rem;color:var(--mute);display:block}
-input,select,textarea{width:100%;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:.85rem;color:var(--mute)}
+input,select,textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--mute)}
-.stats{display:flex;flex-wrap:wrap;gap:20px}.stats b{display:block;font-size:1.5rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:12px;text-align:center}
+.stats b{display:block;font-size:1.5rem}
+.ico{width:22px;height:22px;vertical-align:middle;flex:none}
+.stats .ico{display:block;margin:auto;width:56px;height:56px}
+td .ico{width:30px;height:30px}
 .bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}
-li{margin:4px 0}
+li{margin:5px 0}
+@media(min-width:700px){nav{grid-template-columns:repeat(8,1fr)}}
 </style>
 </head>
 <body>
@@ -38,7 +44,15 @@ li{margin:4px 0}
 <nav id="nav"></nav>
 <main id="main"></main>
 </div>
+<script id="icons">
+const ICONS={"boar": "<path fill=\"#8f4728\" d=\"M8 19 7 3 20 12ZM38 19 39 3 26 12Z\"/><circle cx=\"23\" cy=\"27\" r=\"17\" fill=\"#b8683f\"/><ellipse cx=\"23\" cy=\"32\" rx=\"9\" ry=\"6.5\" fill=\"#8f4728\"/><g fill=\"#33211f\"><circle cx=\"16\" cy=\"23\" r=\"2\"/><circle cx=\"30\" cy=\"23\" r=\"2\"/><ellipse cx=\"20\" cy=\"32\" rx=\"1.6\" ry=\"2.4\"/><ellipse cx=\"26\" cy=\"32\" rx=\"1.6\" ry=\"2.4\"/></g><path fill=\"#fff8e1\" d=\"M13 33q-3 0-3-7 5 2 6 6zM33 33q3 0 3-7-5 2-6 6z\"/><circle cx=\"39\" cy=\"39\" r=\"8.5\" fill=\"#1f5fa8\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" d=\"M36 42a3 3 0 1 0 .1 0M39 39l4-4M39.5 35H43v3.5\"/>", "sow": "<path fill=\"#de7b82\" d=\"M9 20Q0 8 8 5q8 0 12 8ZM37 20q9-12 1-15-8 0-12 8Z\"/><circle cx=\"23\" cy=\"27\" r=\"17\" fill=\"#f4aaa6\"/><ellipse cx=\"23\" cy=\"32\" rx=\"9\" ry=\"6.5\" fill=\"#de7b82\"/><g fill=\"#33211f\"><circle cx=\"16\" cy=\"23\" r=\"2\"/><circle cx=\"30\" cy=\"23\" r=\"2\"/><ellipse cx=\"20\" cy=\"32\" rx=\"1.6\" ry=\"2.4\"/><ellipse cx=\"26\" cy=\"32\" rx=\"1.6\" ry=\"2.4\"/></g><path stroke=\"#33211f\" stroke-width=\"1.5\" d=\"m15 21-3-3M31 21l3-3\"/><circle cx=\"39\" cy=\"39\" r=\"8.5\" fill=\"#b8336a\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" d=\"M39 34a3 3 0 1 0 .1 0M39 40v5M36.5 43h5\"/>", "piglet": "<path fill=\"none\" stroke=\"#de7b82\" stroke-width=\"2.5\" d=\"M8 25q-7 0-5-5t4 1\"/><path fill=\"#de7b82\" d=\"M11 34h5v9h-5zM28 34h5v9h-5z\"/><ellipse cx=\"21\" cy=\"28\" rx=\"15\" ry=\"11\" fill=\"#f8c3bd\"/><circle cx=\"33\" cy=\"22\" r=\"10\" fill=\"#f8c3bd\"/><path fill=\"#de7b82\" d=\"m26 16 1-11 9 8z\"/><ellipse cx=\"41\" cy=\"25\" rx=\"4.5\" ry=\"5.5\" fill=\"#de7b82\"/><g fill=\"#33211f\"><circle cx=\"34\" cy=\"19\" r=\"2\"/><circle cx=\"41\" cy=\"23\" r=\"1\"/><circle cx=\"41\" cy=\"27\" r=\"1\"/></g>", "guide": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M24 12Q16 6 6 9v29q10-3 18 3 8-6 18-3V9q-10-3-18 3v29\"/>", "tree": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 6h12v10H18zM6 32h12v10H6zM30 32h12v10H30zM24 16v8M12 32v-8h24v8\"/>", "check": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M24 5 40 11v12q-2 14-16 20Q10 37 8 23V11zM16 23l6 6 11-12\"/>", "breeding": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M24 41C2 27 5 9 16 9q6 0 8 6 2-6 8-6c11 0 14 18-8 32z\"/>", "health": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M18 6h12v12h12v12H30v12H18V30H6V18h12z\"/>", "backup": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M24 6v24M14 21l10 10 10-10M8 34v8h32v-8\"/>"};
+const icon=n=>`<svg class="ico" viewBox="0 0 48 48" aria-hidden="true">${ICONS[n]}</svg>`;
+</script>
 <script>
+const NAV={Guide:'guide',Pigs:'sow',Parentage:'tree','Mating check':'check',Breeding:'breeding',Farrowing:'piglet',Health:'health',Backup:'backup'};
+/* piglet = under 90 days old, otherwise by sex */
+const kind=p=>p.dob&&(Date.now()-new Date(p.dob))/864e5<90?'piglet':p.sex==='Male'?'boar':'sow';
+const count=k=>db.pigs.filter(p=>p.status!=='Sold'&&p.status!=='Dead'&&p.status!=='Culled'&&kind(p)===k).length;
 const KEY='jtf-records-v1',$=s=>document.querySelector(s);
 let db={pigs:[],matings:[],litters:[],health:[]},saved=true,tab='Guide',editing=null,force=false,note='';
 try{const s=localStorage.getItem(KEY);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){saved=false}
@@ -97,7 +111,7 @@ function register(t){
     const el=type==='select'?`<select ${at}><option value="">Choose</option>${(typeof o==='function'?[...new Set([...o(),v].filter(Boolean))]:o).map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input ${at} type="${type}" min="0" value="${esc(v)}">`;
     return`<label>${l}${req?' *':''}${el}</label>`;
   }).join('');
-  const rows=list.map((x,i)=>[...r.cols.map(c=>esc(c==='due'?addDays(x.date,114):x[c])),`<button data-edit="${i}">Edit</button> <button data-del="${i}">Delete</button>`]);
+  const rows=list.map((x,i)=>[...r.cols.map(c=>(t==='Pigs'&&c==='id'?icon(kind(x))+' ':'')+esc(c==='due'?addDays(x.date,114):x[c])),`<button data-edit="${i}">Edit</button> <button data-del="${i}">Delete</button>`]);
   let extra='';
   if(t==='Farrowing'&&list.length){
     const sum=k=>list.reduce((s,x)=>s+(+x[k]||0),0),done=list.filter(x=>x.weaned!=='');
@@ -109,7 +123,7 @@ function register(t){
 const stats=a=>`<div class="box stats">${a.map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>`;
 
 const views={
- Guide:()=>stats([['Pigs',db.pigs.length],['Matings',db.matings.length],['Litters',db.litters.length],['Due to farrow',db.matings.filter(m=>m.outcome==='Pending'||!m.outcome).length]])+
+ Guide:()=>stats([...[['boar','Boars'],['sow','Sows'],['piglet','Piglets']].map(([k,l])=>[icon(k)+l,count(k)]),['Matings',db.matings.length],['Litters',db.litters.length],['Due to farrow',db.matings.filter(m=>m.outcome==='Pending'||!m.outcome).length]])+
  `<h2>How to keep your records</h2><div class="box"><ol>
  <li><b>Pigs:</b> give every animal a permanent ear tag and register it before breeding. Enter parents, and grandparents for bought pigs.</li>
  <li><b>Mating check:</b> choose the sow and boar before putting them together.</li>
@@ -121,12 +135,12 @@ const views={
  `<h2>Example entry</h2>`+table(['Pig','Father','Mother','Meaning'],[['JTF-P001','JTF-B001','JTF-S001','Offspring of boar B001 and sow S001. Never mate it back to either.']])+
  `<h2>Never mate</h2><div class="box">Parent with offspring, full or half siblings, grandparent with grandchild, or first cousins. Ask every breeder for parentage before you buy.</div>`,
  Parentage:()=>'<h2>Parentage register</h2><p>Built from the Pigs register. Edit a pig there to change it.</p>'+table(['Pig','Father','Mother','Grandparents','Pedigree'],db.pigs.map(p=>[esc(p.id),esc(p.father)||'–',esc(p.mother)||'–',esc([...parents(p.father),...parents(p.mother)].filter(Boolean).join(', '))||'–',complete(p.id)?'<span class="ok">Complete</span>':'<span class="warn">Incomplete</span>'])),
- 'Mating check':()=>`<h2>Mating check</h2><div class="box"><form>${[['cs','Sow','Female'],['cb','Boar','Male']].map(([i,l,s])=>`<label>${l}<select id="${i}"><option value="">Choose</option>${ids(s)().map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`).join('')}</form><p id="result">Choose a sow and a boar. The check covers three generations of recorded ancestors.</p></div>`,
+ 'Mating check':()=>`<h2>Mating check</h2><div class="box"><form>${[['cs','Sow','Female'],['cb','Boar','Male']].map(([i,l,s])=>`<label>${icon(l.toLowerCase())} ${l}<select id="${i}"><option value="">Choose</option>${ids(s)().map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`).join('')}</form><p id="result">Choose a sow and a boar. The check covers three generations of recorded ancestors.</p></div>`,
  Backup:()=>`<h2>Backup and restore</h2><div class="box"><p>Copy this text and keep it somewhere safe. To restore, paste a saved copy here and press Restore.</p><textarea id="bk" rows="10">${esc(JSON.stringify(db))}</textarea><p><button id="copy">Copy backup</button> ${location.protocol==='file:'?'<button id="down">Download backup</button> ':''}<button id="restore">Restore</button></p></div>`
 };
 const TABS=['Guide','Pigs','Parentage','Mating check','Breeding','Farrowing','Health','Backup'];
 function render(){
-  $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t}</button>`).join('');
+  $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${icon(NAV[t])}<span>${t}</span></button>`).join('');
   $('#main').innerHTML=(saved?'':'<p class="bad">This view cannot save. Records will be lost when you close it.</p>')+(note?`<p class="box bad" role="alert">${esc(note)}</p>`:'')+(R[tab]?register(tab):views[tab]());
 }
 
