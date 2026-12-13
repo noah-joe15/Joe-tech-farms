@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Joe Tec Farms Breeding Records</title>
+<meta name="claude:search" content="A pig breeding and genetic record system with registers for pigs, parentage, matings, litters and health, plus a relatedness check before mating. Farm management, herd book, pedigree tracker.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f4ee;--card:#fff;--ink:#1d2a22;--mute:#5a6a5f;--line:#cfd9cc;--brand:#23573b;--on:#fff;--tag:#f2c230;--bad:#b3261e;--warn:#8a5a00;--ok:#1f7a45}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121914;--card:#1b241e;--ink:#e7eee8;--mute:#9db0a2;--line:#33423a;--brand:#8fd0a8;--on:#10180f;--bad:#ff8a80;--warn:#f2c230;--ok:#8fd0a8}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121914;--card:#1b241e;--ink:#e7eee8;--mute:#9db0a2;--line:#33423a;--brand:#8fd0a8;--on:#10180f;--bad:#ff8a80;--warn:#f2c230;--ok:#8fd0a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.wrap{max-width:900px;margin:auto;padding:16px}
+h1{font-size:1.6rem;margin:4px 0 12px;font-weight:800}
+h2{font-size:1.2rem;margin:20px 0 8px}
+.tag{display:inline-block;background:var(--tag);color:#1d2a22;font-weight:800;padding:2px 12px 2px 20px;border-radius:4px 14px 14px 4px;position:relative;white-space:nowrap}
+.tag:before{content:"";position:absolute;left:7px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--bg)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;border-bottom:2px solid var(--brand)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:6px;white-space:nowrap}
+button.on,button.main{background:var(--brand);color:var(--on);border-color:var(--brand)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{font-size:.85rem;color:var(--mute);display:block}
+input,select,textarea{width:100%;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:20px}.stats b{display:block;font-size:1.5rem}
+.bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><span class="tag">JTF</span> Joe Tec Farms breeding records</h1>
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script>
+const KEY='jtf-records-v1',$=s=>document.querySelector(s);
+let db={pigs:[],matings:[],litters:[],health:[]},saved=true,tab='Guide',editing=null,force=false,note='';
+try{const s=localStorage.getItem(KEY);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){saved=false}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saved=true}catch(e){saved=false}};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const up=v=>(v||'').trim().toUpperCase();
+const pig=id=>db.pigs.find(p=>p.id===id);
+const addDays=(d,n)=>{if(!d)return'';const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+
+/* Pedigree */
+function parents(id){
+  const p=pig(id);if(p)return[p.father,p.mother];
+  // parents of an unregistered (external) animal, taken from its child's grandparent fields
+  for(const c of db.pigs){
+    if(c.father===id&&(c.gff||c.gfm))return[c.gff,c.gfm];
+    if(c.mother===id&&(c.gmf||c.gmm))return[c.gmf,c.gmm];
+  }
+  return['',''];
+}
+function ancestors(id){
+  const map={},walk=(x,d)=>{if(!x||d>3)return;if(map[x]===undefined||d<map[x])map[x]=d;parents(x).forEach(y=>walk(y,d+1))};
+  walk(id,0);return map;
+}
+const complete=id=>parents(id).every(x=>x&&parents(x).every(Boolean));
+function check(sow,boar){
+  const a=ancestors(sow),b=ancestors(boar),shared=Object.keys(a).filter(k=>k in b);
+  const close=shared.filter(k=>a[k]===0||b[k]===0||(a[k]<=2&&b[k]<=2));
+  if(sow===boar||close.length)return{level:'bad',text:'Do not mate. Close relatives. Shared: '+(close.join(', ')||sow)};
+  if(shared.length)return{level:'warn',text:'Caution: more distant shared ancestor(s): '+shared.join(', ')};
+  if(!complete(sow)||!complete(boar))return{level:'warn',text:'Pedigree incomplete. Relatedness cannot be ruled out. Record parents and grandparents first.'};
+  return{level:'ok',text:'No close relationship found in the recorded pedigree.'};
+}
+
+/* Registers: [key, label, type, options, required] */
+const ids=sex=>()=>db.pigs.filter(p=>p.sex===sex&&p.status!=='Sold'&&p.status!=='Dead').map(p=>p.id);
+const R={
+ Pigs:{data:'pigs',add:'Add pig',fields:[['id','Ear tag ID','text',,1],['sex','Sex','select',['Female','Male'],1],['breed','Breed'],['dob','Date of birth','date'],['status','Status','select',['Growing','Breeding','Sold','Dead','Culled']],['father','Father ID'],['mother','Mother ID'],['gff','Father’s father'],['gfm','Father’s mother'],['gmf','Mother’s father'],['gmm','Mother’s mother']],cols:['id','sex','breed','dob','status']},
+ Breeding:{data:'matings',add:'Record mating',fields:[['id','Mating ID','text',,1],['sow','Sow','select',ids('Female'),1],['boar','Boar','select',ids('Male'),1],['date','Mating date','date',,1],['outcome','Outcome','select',['Pending','Farrowed','Returned to heat','Aborted']]],cols:['id','sow','boar','date','due','outcome']},
+ Farrowing:{data:'litters',add:'Record farrowing',fields:[['id','Litter ID','text',,1],['mating','Mating ID','select',()=>db.matings.map(m=>m.id),1],['date','Farrowing date','date',,1],['alive','Born alive','number',,1],['still','Stillborn','number'],['weaned','Weaned','number']],cols:['id','mating','date','alive','still','weaned']},
+ Health:{data:'health',add:'Add health record',fields:[['pig','Pig','select',()=>db.pigs.map(p=>p.id),1],['date','Date','date',,1],['type','Type','select',['Vaccination','Treatment','Deworming','Illness','Check-up']],['detail','Product, dose and notes','text',,1],['next','Next due','date']],cols:['pig','date','type','detail','next']}
+};
+const head={due:'Expected farrowing'};
+function nextId(t,sex){
+  const pre='JTF-'+({Breeding:'M',Farrowing:'L'}[t]||(sex==='Male'?'B':'S'));
+  const n=Math.max(0,...db[R[t].data].filter(r=>r.id&&r.id.startsWith(pre)).map(r=>+r.id.slice(pre.length)||0));
+  return pre+String(n+1).padStart(3,'0');
+}
+const table=(h,rows)=>rows.length?`<div class="box scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="box">No records yet. Use the form above to add the first one.</div>';
+
+function register(t){
+  const r=R[t],list=db[r.data],old=editing!==null?list[editing]:{};
+  const form=r.fields.map(([k,l,type='text',o,req])=>{
+    let v=old[k]??'';
+    if(k==='id'&&editing===null)v=nextId(t,'Female');
+    const at=`name="${k}" id="f_${k}" ${req?'required':''}`;
+    const el=type==='select'?`<select ${at}><option value="">Choose</option>${(typeof o==='function'?[...new Set([...o(),v].filter(Boolean))]:o).map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input ${at} type="${type}" min="0" value="${esc(v)}">`;
+    return`<label>${l}${req?' *':''}${el}</label>`;
+  }).join('');
+  const rows=list.map((x,i)=>[...r.cols.map(c=>esc(c==='due'?addDays(x.date,114):x[c])),`<button data-edit="${i}">Edit</button> <button data-del="${i}">Delete</button>`]);
+  let extra='';
+  if(t==='Farrowing'&&list.length){
+    const sum=k=>list.reduce((s,x)=>s+(+x[k]||0),0),done=list.filter(x=>x.weaned!=='');
+    const born=done.reduce((s,x)=>s+ +x.alive,0);
+    extra=stats([['Litters',list.length],['Average born alive',(sum('alive')/list.length).toFixed(1)],['Stillborn',sum('still')],['Weaning survival',born?Math.round(sum('weaned')/born*100)+'%':'–']]);
+  }
+  return`<h2>${t} register</h2>${extra}<div class="box"><form id="form">${form}<div><button class="main">${editing===null?r.add:'Save changes'}</button> ${editing===null?'':'<button type="button" id="cancel">Cancel</button>'}</div></form></div>${table([...r.cols.map(c=>head[c]||r.fields.find(f=>f[0]===c)[1]),''],rows)}`;
+}
+const stats=a=>`<div class="box stats">${a.map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>`;
+
+const views={
+ Guide:()=>stats([['Pigs',db.pigs.length],['Matings',db.matings.length],['Litters',db.litters.length],['Due to farrow',db.matings.filter(m=>m.outcome==='Pending'||!m.outcome).length]])+
+ `<h2>How to keep your records</h2><div class="box"><ol>
+ <li><b>Pigs:</b> give every animal a permanent ear tag and register it before breeding. Enter parents, and grandparents for bought pigs.</li>
+ <li><b>Mating check:</b> choose the sow and boar before putting them together.</li>
+ <li><b>Breeding:</b> record every mating on the day. Farrowing is expected about 114 days later.</li>
+ <li><b>Farrowing:</b> record born alive and stillborn at birth, then edit to add the number weaned. Register piglets you keep under Pigs.</li>
+ <li><b>Health:</b> log each vaccination and treatment with the next due date.</li>
+ <li><b>Backup:</b> save a copy every week.</li></ol></div>
+ <h2>Numbering (examples only, not saved)</h2>`+table(['Animal or event','ID'],[['First sow','JTF-S001'],['First boar','JTF-B001'],['First mating','JTF-M001'],['First litter','JTF-L001'],['Bought-in parent','EXT-B015']])+
+ `<h2>Example entry</h2>`+table(['Pig','Father','Mother','Meaning'],[['JTF-P001','JTF-B001','JTF-S001','Offspring of boar B001 and sow S001. Never mate it back to either.']])+
+ `<h2>Never mate</h2><div class="box">Parent with offspring, full or half siblings, grandparent with grandchild, or first cousins. Ask every breeder for parentage before you buy.</div>`,
+ Parentage:()=>'<h2>Parentage register</h2><p>Built from the Pigs register. Edit a pig there to change it.</p>'+table(['Pig','Father','Mother','Grandparents','Pedigree'],db.pigs.map(p=>[esc(p.id),esc(p.father)||'–',esc(p.mother)||'–',esc([...parents(p.father),...parents(p.mother)].filter(Boolean).join(', '))||'–',complete(p.id)?'<span class="ok">Complete</span>':'<span class="warn">Incomplete</span>'])),
+ 'Mating check':()=>`<h2>Mating check</h2><div class="box"><form>${[['cs','Sow','Female'],['cb','Boar','Male']].map(([i,l,s])=>`<label>${l}<select id="${i}"><option value="">Choose</option>${ids(s)().map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`).join('')}</form><p id="result">Choose a sow and a boar. The check covers three generations of recorded ancestors.</p></div>`,
+ Backup:()=>`<h2>Backup and restore</h2><div class="box"><p>Copy this text and keep it somewhere safe. To restore, paste a saved copy here and press Restore.</p><textarea id="bk" rows="10">${esc(JSON.stringify(db))}</textarea><p><button id="copy">Copy backup</button> ${location.protocol==='file:'?'<button id="down">Download backup</button> ':''}<button id="restore">Restore</button></p></div>`
+};
+const TABS=['Guide','Pigs','Parentage','Mating check','Breeding','Farrowing','Health','Backup'];
+function render(){
+  $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-tab="${t}">${t}</button>`).join('');
+  $('#main').innerHTML=(saved?'':'<p class="bad">This view cannot save. Records will be lost when you close it.</p>')+(note?`<p class="box bad" role="alert">${esc(note)}</p>`:'')+(R[tab]?register(tab):views[tab]());
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if(d.tab){tab=d.tab;editing=null;force=false;note='';render()}
+  else if(d.edit){editing=+d.edit;note='';render();scrollTo(0,0)}
+  else if(d.del){
+    if(b.textContent!=='Tap to confirm'){b.textContent='Tap to confirm';return}
+    const key=R[tab].data,x=db[key][+d.del];
+    if((key==='pigs'&&(db.matings.some(m=>m.sow===x.id||m.boar===x.id)||db.health.some(h=>h.pig===x.id)||db.pigs.some(p=>p.father===x.id||p.mother===x.id)))||(key==='matings'&&db.litters.some(l=>l.mating===x.id))){note='Cannot delete '+x.id+': other records use it. Change its status instead.'}
+    else{db[key].splice(+d.del,1);persist();note=''}
+    editing=null;render();
+  }
+  else if(b.id==='cancel'){editing=null;force=false;note='';render()}
+  else if(b.id==='copy'){const t=$('#bk');t.select();try{document.execCommand('copy');b.textContent='Copied'}catch(e){}}
+  else if(b.id==='down'){const a=document.createElement('a');a.href='data:application/json,'+encodeURIComponent($('#bk').value);a.download='jtf-backup.json';a.click()}
+  else if(b.id==='restore'){
+    if(b.textContent!=='Tap to replace all records'){b.textContent='Tap to replace all records';return}
+    try{const x=JSON.parse($('#bk').value);if(!['pigs','matings','litters','health'].every(k=>Array.isArray(x[k])))throw 0;db=x;persist();note='';tab='Guide'}catch(e){note='That is not a valid backup. Paste the full text you copied.'}
+    render();
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='f_sex'&&editing===null)$('#f_id').value=nextId('Pigs',e.target.value);
+  if(e.target.id==='cs'||e.target.id==='cb'){
+    const s=$('#cs').value,b=$('#cb').value;
+    if(s&&b){const r=check(s,b);$('#result').className=r.level;$('#result').textContent=r.text}
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id!=='form')return;
+  const r=R[tab],list=db[r.data],x=Object.fromEntries(new FormData(e.target));
+  ['id','father','mother','gff','gfm','gmf','gmm'].forEach(k=>{if(k in x)x[k]=up(x[k])});
+  const old=editing!==null?list[editing]:null;
+  const fail=m=>{const p=document.createElement('p');p.className='bad';p.setAttribute('role','alert');p.textContent=m;$('#form').after(p);setTimeout(()=>p.remove(),6000)};
+  if(x.id&&list.some((y,i)=>y.id===x.id&&i!==editing))return fail('That ID is already used. Enter a new one.');
+  if(old&&old.id&&old.id!==x.id)return fail('IDs are permanent. Keep '+old.id+'.');
+  if(tab==='Pigs'&&[x.father,x.mother].includes(x.id))return fail('A pig cannot be its own parent.');
+  if(tab==='Breeding'&&!old){
+    const c=check(x.sow,x.boar);
+    if(c.level==='bad'&&!force){force=true;return fail(c.text+'. If this mating already happened, press the button again to record it.')}
+  }
+  if(old)list[editing]=x;else list.push(x);
+  if(tab==='Farrowing'){const m=db.matings.find(m=>m.id===x.mating);if(m)m.outcome='Farrowed'}
+  editing=null;force=false;note='';persist();render();
+});
+document.addEventListener('input',()=>force=false);
+render();
+</script>
+</body>
+</html>
